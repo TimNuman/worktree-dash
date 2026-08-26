@@ -6,7 +6,7 @@ Local dashboard for git worktrees on `http://localhost:2999`: every worktree wit
 
 Each repo can declare extra background processes (watchers like `npx tsc --watch` or `npm run test:watch`) that get per-worktree start/stop chips; `autostart: true` brings a process up together with the worktree's dev server. Every process the dash starts — the dev server included — logs to a file, and an **output** button shows the live tail in an expandable panel.
 
-Dev servers are discovered live via `lsof` — node processes listening on a dev port, matched to worktrees by working directory. No state files. Servers whose worktree has been deleted are killed automatically. Running Claude Code sessions are detected the same way (claude processes by cwd) and shown as an agent badge per worktree.
+Dev servers are discovered live via `lsof` — node processes listening on a dev port, matched to worktrees by working directory. No state files. Servers whose worktree has been deleted are killed automatically. Running Claude Code sessions are detected too (via `~/.claude/sessions/`) and shown as a badge per worktree: the session's name when there's one, "N agents" when there are more.
 
 Zero dependencies. Process discovery auto-detects the OS: `lsof` on macOS, `ss` + `/proc` on Linux.
 

@@ -14,7 +14,7 @@ Zero-dependency Node CLI serving a dashboard on localhost:2999 (default). No bui
 - `git.mjs` — worktrees (`worktree list --porcelain`), last commits, branch list with ahead/behind vs `baseRef()` (origin/HEAD, falls back main/master), checkout.
 - `servers.mjs` — dev servers: lsof discovery, start (env copy + node_modules symlink + port pick + detached spawn), stop, orphan reaping.
 - `processes.mjs` — configured background watchers: pid registry + ps discovery, group kill, log files (`~/.cache/worktree-dash/logs/<repo>-<worktree>-<name>.log`; dev server logs as name `dev`), `readLogTail` (ANSI-stripped).
-- `agents.mjs` — running AI-agent sessions: claude processes from the ps snapshot, matched to worktrees by cwd. The regex must anchor the claude BINARY (`/(^|\/)claude(\s|$)/`) — a plain "claude" substring also matches vite processes inside `.claude/worktrees/` paths. Daemon/pty-host/spare plumbing filters itself out because its cwd is never under a worktree.
+- `agents.mjs` — running Claude Code sessions, read from `~/.claude/sessions/<pid>.json` (each has `pid`, `cwd`, `name`, `status`). Filter on `alive(pid)` — files of exited sessions can linger. Matched to worktrees by the session `cwd`; badge shows the session name (or "N agents" for multiple). No process scanning needed, works on every OS.
 - `status.mjs` — the `status` subcommand's report.
 - `server.mjs` — HTTP: `/` page, `/data`, `POST /action`, `/log?repo&path&name`. Validates every action against live git/config state (never trust client paths).
 - `page.mjs` — the whole UI as ONE JS template literal. Client script inside must use string concatenation, never backticks or `${}` — they would interpolate in the outer literal.

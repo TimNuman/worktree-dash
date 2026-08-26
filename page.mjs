@@ -51,6 +51,10 @@ export const page = `<!doctype html>
     border-radius: 999px;
     color: light-dark(#7c3aed, #c4b5fd);
     background: light-dark(#f3e8ff, #2e1065);
+    max-width: 14rem;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
   }
   #msg { color: light-dark(#dc2626, #f87171); font-size: 0.85rem; min-height: 1.2rem; margin-top: 0.75rem; white-space: pre-wrap; }
   a { color: light-dark(#2563eb, #7ab8ff); text-decoration: none; font-variant-numeric: tabular-nums; }
@@ -130,8 +134,9 @@ function worktreeItem(row, actions) {
     ? '<a href="http://localhost:' + row.port + '" target="_blank">localhost:' + row.port + "</a>"
     : '<span class="noport">no server</span>';
   const name = row.isMain ? "" : '<span class="name">' + esc(row.name) + "</span>";
-  const agents = row.agents
-    ? '<span class="agents">' + row.agents + " agent" + (row.agents === 1 ? "" : "s") + "</span>"
+  const agents = row.agents.length
+    ? '<span class="agents" title="' + esc(row.agents.join("\\n")) + '">' +
+      esc(row.agents.length === 1 ? row.agents[0] : row.agents.length + " agents") + "</span>"
     : "";
   const busy = pending.has(row.path);
   const button = busy

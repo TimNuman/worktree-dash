@@ -3,13 +3,13 @@ import path from "node:path";
 import { checkout, lastCommit, listBranches, listWorktrees } from "./git.mjs";
 import { nodeListeners, owningWorktree, reapOrphans, serverFor, startServer, stopServer } from "./servers.mjs";
 import { processStatuses, psSnapshot, readLogTail, runAction, startProcess, stopProcess } from "./processes.mjs";
-import { agentLocations } from "./agents.mjs";
+import { agentSessions } from "./agents.mjs";
 import { page } from "./page.mjs";
 
 function collect(config) {
   const listeners = nodeListeners();
   const snapshot = psSnapshot();
-  const agents = agentLocations(snapshot);
+  const agents = agentSessions();
   const reposWithWorktrees = config.repos.map((repo) => ({ repo, worktrees: listWorktrees(repo) }));
   reapOrphans(listeners, reposWithWorktrees);
 
@@ -28,7 +28,7 @@ function collect(config) {
         port: server?.port ?? null,
         up: server !== null,
         isMain,
-        agents: agents.filter((a) => owningWorktree(a.cwd, worktrees)?.path === wt.path).length,
+        agents: agents.filter((a) => owningWorktree(a.cwd, worktrees)?.path === wt.path).map((a) => a.name),
         processes: processStatuses(repo, wt.path, snapshot),
       };
     }),
