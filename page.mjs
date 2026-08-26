@@ -45,6 +45,13 @@ export const page = `<!doctype html>
   .ahead { color: #22c55e; }
   .behind { color: light-dark(#a1a1aa, #6b6b74); }
   .age { color: light-dark(#a1a1aa, #6b6b74); font-size: 0.8rem; margin-left: auto; }
+  .agents {
+    font-size: 0.72rem;
+    padding: 0.1rem 0.5rem;
+    border-radius: 999px;
+    color: light-dark(#7c3aed, #c4b5fd);
+    background: light-dark(#f3e8ff, #2e1065);
+  }
   #msg { color: light-dark(#dc2626, #f87171); font-size: 0.85rem; min-height: 1.2rem; margin-top: 0.75rem; white-space: pre-wrap; }
   a { color: light-dark(#2563eb, #7ab8ff); text-decoration: none; font-variant-numeric: tabular-nums; }
   a:hover { text-decoration: underline; }
@@ -123,6 +130,9 @@ function worktreeItem(row, actions) {
     ? '<a href="http://localhost:' + row.port + '" target="_blank">localhost:' + row.port + "</a>"
     : '<span class="noport">no server</span>';
   const name = row.isMain ? "" : '<span class="name">' + esc(row.name) + "</span>";
+  const agents = row.agents
+    ? '<span class="agents">' + row.agents + " agent" + (row.agents === 1 ? "" : "s") + "</span>"
+    : "";
   const busy = pending.has(row.path);
   const button = busy
     ? "<button disabled>…</button>"
@@ -135,7 +145,7 @@ function worktreeItem(row, actions) {
   return (
     '<li data-path="' + esc(row.path) + '">' +
     '<div class="row"><span class="dot ' + (row.up ? "up" : "down") + '"></span>' +
-    '<div class="info"><div class="top"><span class="branch">' + esc(row.branch) + "</span>" + name + "</div>" +
+    '<div class="info"><div class="top"><span class="branch">' + esc(row.branch) + "</span>" + name + agents + "</div>" +
     commitLine(row) + "</div>" + link +
     '<button class="mini" data-log="dev">output</button>' + button + "</div>" +
     foot + '<pre class="log" hidden></pre></li>'
