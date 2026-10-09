@@ -20,6 +20,7 @@ function normalizeRepo(repo) {
       name: proc.name ?? proc.command,
       command: proc.command,
       autostart: proc.autostart ?? false,
+      portOffset: proc.portOffset ?? null,
     })),
     actions: (repo.actions ?? []).map((action) => ({
       name: action.name ?? action.command,

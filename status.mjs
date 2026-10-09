@@ -1,6 +1,6 @@
 import path from "node:path";
 import { listWorktrees } from "./git.mjs";
-import { nodeListeners, owningWorktree, serverFor } from "./servers.mjs";
+import { devPortFor, nodeListeners, owningWorktree, serverFor } from "./servers.mjs";
 import { logPath, processStatuses, psSnapshot } from "./processes.mjs";
 
 export function statusReport(config, cwd) {
@@ -10,7 +10,8 @@ export function statusReport(config, cwd) {
     const worktree = owningWorktree(cwd, worktrees);
     if (!worktree) return null;
 
-    const server = serverFor(worktree.path, nodeListeners(), worktrees, repo);
+    const listeners = nodeListeners();
+    const server = serverFor(worktree.path, listeners, worktrees, repo);
     const lines = [`worktree: ${worktree.path} (branch ${worktree.branch ?? "detached"})`];
     lines.push(
       server
@@ -18,10 +19,12 @@ export function statusReport(config, cwd) {
         : "dev server: not running",
     );
     const snapshot = psSnapshot();
-    for (const proc of processStatuses(repo, worktree.path, snapshot)) {
+    const devPort = devPortFor(repo, worktree.path, listeners, worktrees);
+    for (const proc of processStatuses(repo, worktree.path, snapshot, devPort)) {
+      const where = proc.port ? ` on http://localhost:${proc.port}` : "";
       lines.push(
         proc.running
-          ? `${proc.name}: running — log: ${logPath(repo, worktree.path, proc.name)}`
+          ? `${proc.name}: running${where} — log: ${logPath(repo, worktree.path, proc.name)}`
           : `${proc.name}: not running`,
       );
     }

@@ -121,8 +121,11 @@ function commitLine(row) {
 }
 
 function procChip(proc) {
+  const link = proc.running && proc.port
+    ? ' <a href="http://localhost:' + proc.port + '" target="_blank">:' + proc.port + "</a>"
+    : "";
   return (
-    '<span class="proc"><span class="dot small ' + (proc.running ? "up" : "down") + '"></span>' + esc(proc.name) +
+    '<span class="proc"><span class="dot small ' + (proc.running ? "up" : "down") + '"></span>' + esc(proc.name) + link +
     '<button class="mini" data-action="' + (proc.running ? "proc-stop" : "proc-start") + '" data-proc="' + esc(proc.name) + '">' +
     (proc.running ? "stop" : "start") + "</button>" +
     '<button class="mini" data-log="' + esc(proc.name) + '">output</button></span>'

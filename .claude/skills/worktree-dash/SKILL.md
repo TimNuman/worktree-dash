@@ -10,7 +10,7 @@ Zero-dependency Node CLI serving a dashboard on localhost:2999 (default). No bui
 ## Module map
 
 - `bin.mjs` — entry. `worktree-dash` serves; `worktree-dash status` prints dev-server/watcher state for the worktree containing cwd (standalone, no server needed — made for agent hooks).
-- `config.mjs` — loads `~/.config/worktree-dash.json`; falls back to the git repo at cwd. Normalizes repos: `path`, `appDir`, `mainPort` (3000), `portRange` ([3001, 3099]), `startCommand`, `processes[]` ({name, command, autostart} — tracked watchers, run in appDir), `actions[]` ({name, command} — one-off buttons, run detached in the worktree ROOT, e.g. `code .`).
+- `config.mjs` — loads `~/.config/worktree-dash.json`; falls back to the git repo at cwd. Normalizes repos: `path`, `appDir`, `mainPort` (3000), `portRange` ([3001, 3099]), `startCommand`, `processes[]` ({name, command, autostart, portOffset} — tracked watchers, run in appDir; with `portOffset` the process port is the worktree's dev port (running, else the one `startServer` would pick) plus the offset, exported as `PORT` and substituted for `$PORT` in the command), `actions[]` ({name, command} — one-off buttons, run detached in the worktree ROOT, e.g. `code .`).
 - `git.mjs` — worktrees (`worktree list --porcelain`), last commits, branch list with ahead/behind vs `baseRef()` (origin/HEAD, falls back main/master), checkout.
 - `servers.mjs` — dev servers: lsof discovery, start (env copy + node_modules symlink + port pick + detached spawn), stop, orphan reaping.
 - `processes.mjs` — configured background watchers: pid registry + ps discovery, group kill, log files (`~/.cache/worktree-dash/logs/<repo>-<worktree>-<name>.log`; dev server logs as name `dev`), `readLogTail` (ANSI-stripped).
@@ -28,7 +28,7 @@ Everything is derived live; nothing is persisted about running processes.
   - Only ports inside the dev range count — stray tooling processes on random high ports must not surface as servers.
   - A listener existing IS liveness; there is no separate port probe.
 - **Watchers** (processes.mjs) don't listen on ports. Tracking = in-memory pid registry, with **ps + cwd discovery** as fallback so a dashboard restart still finds them (prevents duplicate watchers).
-  - Discovery matches the configured command OR its args-tail (command minus first word). Required because `sh -c "npx tsc --watch"` **execs into** `npm exec tsc --watch` — the literal command disappears from the process title.
+  - Discovery matches the configured command OR its tail after the first word OR after the first two words, after `$PORT` is substituted. Required because `sh -c "npx tsc --watch"` **execs into** `npm exec tsc --watch`, and `npx storybook dev …` into `node …/.bin/storybook dev …`, so the literal command disappears from the process title; the port in the tail keeps the two-word tail specific.
   - Spawns are `detached: true` → the child is a process-group leader; stop kills the group (`process.kill(-pid)`, fallback `kill(pid)`).
 - **Stopping the main checkout** must skip cwds under `<repo>/.claude/` — otherwise it kills the nested worktree servers. Apply that guard ONLY for the main path, or stopping worktrees breaks (they live under `.claude/worktrees/` themselves).
 - Orphan reaping (60s + each `/data`): listeners whose cwd is under `.claude/worktrees/` but not under any live worktree get killed.

@@ -1,7 +1,7 @@
 import http from "node:http";
 import path from "node:path";
 import { checkout, lastCommit, listBranches, listWorktrees } from "./git.mjs";
-import { nodeListeners, owningWorktree, reapOrphans, serverFor, startServer, stopServer } from "./servers.mjs";
+import { devPortFor, nodeListeners, owningWorktree, reapOrphans, serverFor, startServer, stopServer } from "./servers.mjs";
 import { processStatuses, psSnapshot, readLogTail, runAction, startProcess, stopProcess } from "./processes.mjs";
 import { agentSessions } from "./agents.mjs";
 import { page } from "./page.mjs";
@@ -29,7 +29,7 @@ function collect(config) {
         up: server !== null,
         isMain,
         agents: agents.filter((a) => owningWorktree(a.cwd, worktrees)?.path === wt.path).map((a) => a.name),
-        processes: processStatuses(repo, wt.path, snapshot),
+        processes: processStatuses(repo, wt.path, snapshot, devPortFor(repo, wt.path, listeners, worktrees)),
       };
     }),
     branches: listBranches(repo, worktrees),
@@ -63,9 +63,12 @@ function handleAction(config, req, res) {
 
     if (!worktrees.some((wt) => wt.path === worktreePath)) return respond(400, { error: "unknown worktree" });
 
+    const devPort = () => devPortFor(repo, worktreePath, nodeListeners(), worktrees);
+
     if (action === "start") {
       startServer(repo, worktreePath, worktrees);
-      for (const proc of repo.processes.filter((p) => p.autostart)) startProcess(repo, worktreePath, proc);
+      const port = devPort();
+      for (const proc of repo.processes.filter((p) => p.autostart)) startProcess(repo, worktreePath, proc, port);
       return respond(200, {});
     }
     if (action === "stop") {
@@ -81,8 +84,8 @@ function handleAction(config, req, res) {
     if (action === "proc-start" || action === "proc-stop") {
       const proc = repo.processes.find((p) => p.name === name);
       if (!proc) return respond(400, { error: "unknown process" });
-      if (action === "proc-start") startProcess(repo, worktreePath, proc);
-      else stopProcess(repo, worktreePath, proc);
+      if (action === "proc-start") startProcess(repo, worktreePath, proc, devPort());
+      else stopProcess(repo, worktreePath, proc, devPort());
       return respond(200, {});
     }
     respond(400, { error: "unknown action" });

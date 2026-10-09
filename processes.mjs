@@ -46,9 +46,17 @@ function alive(pid) {
   }
 }
 
+export function processPort(proc, devPort) {
+  return proc.portOffset !== null && devPort ? devPort + proc.portOffset : null;
+}
+
+function expandCommand(command, port) {
+  return port ? command.replaceAll("$PORT", String(port)) : command;
+}
+
 function discover(command, appDir, snapshot) {
-  const argsTail = command.split(" ").slice(1).join(" ");
-  const matchers = [command, argsTail].filter(Boolean);
+  const words = command.split(" ");
+  const matchers = [command, words.slice(1).join(" "), words.slice(2).join(" ")].filter(Boolean);
   const candidates = [];
   for (const line of snapshot.split("\n")) {
     const match = line.match(/^\s*(\d+)\s+(.*)$/);
@@ -62,33 +70,37 @@ function discover(command, appDir, snapshot) {
   return candidates.find((pid) => cwdOf(pid) === appDir) ?? null;
 }
 
-function findPid(repo, worktreePath, proc, snapshot) {
+function findPid(repo, worktreePath, proc, snapshot, devPort) {
   const key = registryKey(worktreePath, proc.name);
   const tracked = registry.get(key);
   if (tracked && alive(tracked)) return tracked;
   registry.delete(key);
   const appDir = path.join(worktreePath, repo.appDir);
-  const found = discover(proc.command, appDir, snapshot ?? psSnapshot());
+  const command = expandCommand(proc.command, processPort(proc, devPort));
+  const found = discover(command, appDir, snapshot ?? psSnapshot());
   if (found) registry.set(key, found);
   return found;
 }
 
-export function processStatuses(repo, worktreePath, snapshot) {
+export function processStatuses(repo, worktreePath, snapshot, devPort) {
   return repo.processes.map((proc) => ({
     name: proc.name,
     autostart: proc.autostart,
-    running: findPid(repo, worktreePath, proc, snapshot) !== null,
+    port: processPort(proc, devPort),
+    running: findPid(repo, worktreePath, proc, snapshot, devPort) !== null,
   }));
 }
 
-export function startProcess(repo, worktreePath, proc) {
-  if (findPid(repo, worktreePath, proc)) return;
+export function startProcess(repo, worktreePath, proc, devPort) {
+  if (findPid(repo, worktreePath, proc, undefined, devPort)) return;
   const appDir = path.join(worktreePath, repo.appDir);
+  const port = processPort(proc, devPort);
   const log = openLog(repo, worktreePath, proc.name);
-  const child = spawn(proc.command, {
+  const child = spawn(expandCommand(proc.command, port), {
     cwd: appDir,
     shell: true,
     detached: true,
+    env: port ? { ...process.env, PORT: String(port) } : process.env,
     stdio: ["ignore", log, log],
   });
   child.unref();
@@ -106,8 +118,8 @@ export function runAction(repo, worktreePath, action) {
   child.unref();
 }
 
-export function stopProcess(repo, worktreePath, proc) {
-  const pid = findPid(repo, worktreePath, proc);
+export function stopProcess(repo, worktreePath, proc, devPort) {
+  const pid = findPid(repo, worktreePath, proc, undefined, devPort);
   if (!pid) return;
   killTree(pid);
   registry.delete(registryKey(worktreePath, proc.name));

@@ -44,7 +44,8 @@ worktree-dash status     # print the dev server + processes for the worktree you
       "startCommand": "npm run start",
       "processes": [
         { "name": "tsc", "command": "npx tsc --watch --noEmit --preserveWatchOutput", "autostart": false },
-        { "name": "tests", "command": "npm run test:watch", "autostart": true }
+        { "name": "tests", "command": "npm run test:watch", "autostart": true },
+        { "name": "storybook", "command": "npx storybook dev -p $PORT --no-open --exact-port", "portOffset": 3006 }
       ],
       "actions": [
         { "name": "code", "command": "code ." }
@@ -53,6 +54,8 @@ worktree-dash status     # print the dev server + processes for the worktree you
   ]
 }
 ```
+
+A process with a `portOffset` gets a port of its own: the worktree's dev server port plus the offset (3000 → 6006, 3001 → 6007), passed as `PORT` in the environment and substituted for `$PORT` in the command. The dashboard links to it while the process runs, and `status` prints it.
 
 `actions` are one-off commands (open an editor, run a script) rendered as a button per worktree; they run detached in the **worktree root** — unlike `processes`, which are tracked watchers running in `appDir`.
 

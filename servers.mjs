@@ -32,6 +32,18 @@ export function serverFor(worktreePath, listeners, worktrees, repo) {
   return { pid: match.pid, port: devPortOf(match, repo) };
 }
 
+function freeDevPort(repo, worktreePath) {
+  const isMain = worktreePath === repo.path;
+  const [firstPort, lastPort] = repo.portRange;
+  const candidates = isMain ? [repo.mainPort] : [];
+  for (let p = firstPort; p <= lastPort; p++) candidates.push(p);
+  return candidates.find((p) => !portInUse(p)) ?? null;
+}
+
+export function devPortFor(repo, worktreePath, listeners, worktrees) {
+  return serverFor(worktreePath, listeners, worktrees, repo)?.port ?? freeDevPort(repo, worktreePath);
+}
+
 export function startServer(repo, worktreePath, worktrees) {
   const appDir = path.join(worktreePath, repo.appDir);
   if (!existsSync(appDir)) return;
@@ -46,11 +58,7 @@ export function startServer(repo, worktreePath, worktrees) {
 
   if (serverFor(worktreePath, nodeListeners(), worktrees, repo)) return;
 
-  const isMain = worktreePath === repo.path;
-  const [firstPort, lastPort] = repo.portRange;
-  const candidates = isMain ? [repo.mainPort] : [];
-  for (let p = firstPort; p <= lastPort; p++) candidates.push(p);
-  const port = candidates.find((p) => !portInUse(p));
+  const port = freeDevPort(repo, worktreePath);
   if (!port) return;
 
   const log = openLog(repo, worktreePath, "dev");
