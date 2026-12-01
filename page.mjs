@@ -274,8 +274,10 @@ document.getElementById("root").addEventListener("click", (event) => {
   }
 });
 
-refresh();
-setInterval(refresh, 3000);
+function poll() {
+  refresh().finally(() => setTimeout(poll, 3000));
+}
+poll();
 setInterval(updateLogs, 2000);
 </script>
 </body>

@@ -25,6 +25,27 @@ export function psSnapshot() {
   }
 }
 
+function parseCwds(out) {
+  const cwds = new Map();
+  let pid = null;
+  for (const line of out.split("\n")) {
+    if (line.startsWith("p")) pid = Number(line.slice(1));
+    else if (line.startsWith("n") && pid !== null) cwds.set(pid, line.slice(1));
+  }
+  return cwds;
+}
+
+function lsofCwds(args) {
+  try {
+    return parseCwds(execFileSync("lsof", ["-a", "-d", "cwd", "-Fpn", ...args], { encoding: "utf8" }));
+  } catch (error) {
+    return parseCwds(error.stdout ?? "");
+  }
+}
+
+// ponytail: one lsof for every process instead of one per pid; 1s ttl, pids missing from it fall back to a single lookup
+const cwdCache = { at: 0, cwds: new Map() };
+
 export function cwdOf(pid) {
   if (os === "linux") {
     try {
@@ -33,12 +54,8 @@ export function cwdOf(pid) {
       return null;
     }
   }
-  try {
-    const out = execFileSync("lsof", ["-a", "-p", String(pid), "-d", "cwd", "-Fn"], { encoding: "utf8" });
-    return out.split("\n").find((l) => l.startsWith("n"))?.slice(1) ?? null;
-  } catch {
-    return null;
-  }
+  if (Date.now() - cwdCache.at > 1000) Object.assign(cwdCache, { at: Date.now(), cwds: lsofCwds([]) });
+  return cwdCache.cwds.get(pid) ?? lsofCwds(["-p", String(pid)]).get(pid) ?? null;
 }
 
 export function portInUse(port) {
